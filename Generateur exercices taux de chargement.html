@@ -1,0 +1,151 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Generateur - Taux de chargement</title>
+<style>
+body { font-family: Arial; padding: 20px; background:#f4f6f9; }
+.container { background:white; padding:20px; border-radius:10px; max-width:800px; margin:auto; }
+button { padding:10px 15px; margin:10px 5px; border:none; border-radius:5px; cursor:pointer; }
+.btn-generate { background:#007bff; color:white; }
+.btn-answer { background:#28a745; color:white; }
+.result { margin-top:20px; padding:15px; background:#eef; border-radius:5px; display:none; }
+#exercise {
+    line-height: 2;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Generateur d'exercice - Taux de chargement</h2>
+
+<div id="exercise"></div>
+
+<button class="btn-generate" onclick="genererExercice()">Nouvel exercice</button>
+<button class="btn-answer" onclick="afficherCorrection()">Afficher la correction </button>
+
+<div class="result" id="correction"></div>
+</div>
+
+<script>
+
+let data = {};
+
+function arrondi(valeur, decimales) {
+    return Number(valeur.toFixed(decimales));
+}
+
+function genererExercice() {
+
+    let fardeau = arrondi(Math.random() * (3.6 - 0.6) + 0.6, 1);
+    let facteur = Math.random() * (5 - 1) + 1;
+    let profondeur = arrondi(fardeau * facteur, 2);
+    let espacement = fardeau;
+
+    let pourcentage;
+    if (facteur >= 1 && facteur <= 2)
+        pourcentage = Math.random() * (0.50 - 0.40) + 0.40;
+    else if (facteur > 2 && facteur <= 4)
+        pourcentage = Math.random() * (0.60 - 0.50) + 0.50;
+    else
+        pourcentage = Math.random() * (0.70 - 0.60) + 0.60;
+
+    let collet = arrondi(fardeau * pourcentage, 2);
+
+    let diametre_trou;
+    if (fardeau >= 0.6 && fardeau <= 1)
+        diametre_trou = 32;
+    else if (fardeau > 1 && fardeau <= 1.5)
+        diametre_trou = [42,45,50][Math.floor(Math.random()*3)];
+    else if (fardeau > 1.5 && fardeau <= 2)
+        diametre_trou = [50,63,76][Math.floor(Math.random()*3)];
+    else if (fardeau > 2 && fardeau <= 3)
+        diametre_trou = [76,83,87,102,115][Math.floor(Math.random()*5)];
+    else
+        diametre_trou = 115;
+
+    let base = [25,38,45,50,65,75,87,95];
+
+// On ajoute la possibilité que le diamètre explosif soit égal au trou
+let choix = base.concat([diametre_trou]);
+
+let limite = diametre_trou - 5;
+
+////let choix = base.concat([diametre_trou]);
+
+// On ne garde que les valeurs possibles (≤ limite ou égal au trou)
+let choix_valides = choix.filter(d => d <= limite || d === diametre_trou);
+
+// On cherche maintenant **la valeur la plus proche de la limite**
+let diametre_explosif = choix_valides.reduce((prev, curr) => {
+    return Math.abs(curr - limite) < Math.abs(prev - limite) ? curr : prev;
+});
+
+////// Séparer les deux cas
+////let choix_valides = choix.filter(d => d < limite);
+
+////// On ajoute aussi la possibilité exacte du trou
+////choix_valides.push(diametre_trou);
+
+////// Tirage aléatoire simple
+////let diametre_explosif = choix_valides[Math.floor(Math.random()*choix_valides.length)];
+
+    let densite;
+    while(true){
+        densite = arrondi(Math.random()*(1.51-0.82)+0.82,2);
+        if (densite <= 1){
+            if (diametre_explosif === diametre_trou) break;
+        } else break;
+    }
+
+    let taux = (
+        0.0785 *
+        Math.pow(diametre_explosif/10,2) *
+        densite *
+        (profondeur-collet)
+    ) / (fardeau*espacement*profondeur);
+
+    taux = arrondi(taux,4);
+
+    data = {fardeau,profondeur,espacement,collet,
+            diametre_trou,diametre_explosif,densite,taux};
+
+    document.getElementById("exercise").innerHTML = `
+        <b>densite explosif :</b> ${densite} gr / cm³<br>
+        ${diametre_explosif !== diametre_trou ? 
+`<b>diametre explosif :</b> ${diametre_explosif} mm<br>` : ``}
+        <b>diametre trou :</b> ${diametre_trou} mm<br>
+        <b>profondeur :</b> ${profondeur} m<br>
+        <b>collet :</b> ${collet} m<br>
+        <b>fardeau :</b> ${fardeau} m<br>
+        <b>espacement :</b> ${espacement} m<br><br>
+        <b>Question :</b> Trouver le taux de chargement ?
+    `;
+
+    document.getElementById("correction").style.display="none";
+}
+
+function afficherCorrection(){
+
+    let details = `
+    <b>Formule :</b><br>
+    T = (0,0785 × (d/10)² × densite × (profondeur - collet)) 
+        / (fardeau × espacement × profondeur)<br><br>
+
+    (d/10)² = (${data.diametre_explosif}/10)² = ${Math.pow(data.diametre_explosif/10,2).toFixed(2)}<br>
+    profondeur - collet = ${data.profondeur} - ${data.collet} = ${(data.profondeur-data.collet).toFixed(2)} mètre<br><br>
+
+    <b>Taux de chargement = ${data.taux} Kg/m³</b>
+    `;
+
+    document.getElementById("correction").innerHTML = details;
+    document.getElementById("correction").style.display="block";
+}
+
+genererExercice();
+
+</script>
+
+</body>
+</html>
